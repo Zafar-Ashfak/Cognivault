@@ -1,6 +1,3 @@
-
-
-
 import time
 import logfire
 from langchain_google_genai import GoogleGenerativeAIEmbeddings
@@ -41,7 +38,7 @@ def _load_fallback():
 
 
 def _init():
-    """Initialize embedding model once per process. Called lazily on first use."""
+    """Initialize the embedding model once per process."""
 
     global _active_model, _model_type
 
@@ -49,9 +46,97 @@ def _init():
         return
 
     gemini = _probe_gemini()
+
     if gemini:
         _active_model = gemini
         _model_type = "gemini"
     else:
         _active_model = _load_fallback()
         _model_type = "fallback"
+
+
+def get_embedding_dim() -> int:
+    """Return the embedding dimension of the active model."""
+
+    _init()
+
+    return _GEMINI_DIM if _model_type == "gemini" else _FALLBACK_DIM
+
+
+def _embed_batch(batch: list[str]) -> list[list[float]]:
+    """Generate embeddings for a batch of text using the active model."""
+
+    if _model_type == "gemini":
+        for attempt in range(4):
+            try:
+                return _active_model.embed_documents(batch)
+
+            except Exception as e:
+                err = str(e).lower()
+
+                is_rate_limit = any(
+                    keyword in err
+                    for keyword in (
+                        "429",
+                        "rate",
+                        "quota",
+                        "resource_exhausted"
+                    )
+                )
+
+                if is_rate_limit and attempt < 3:
+                    wait = 2 ** attempt
+
+                    logfire.warning(
+                        f"Gemini rate limit hit. Retrying in {wait}s "
+                        f"(attempt {attempt + 1}/4)."
+                    )
+                    time.sleep(wait)
+
+                else:
+                    logfire.error(f"Gemini embedding failed: {e}")
+                    raise
+
+        raise RuntimeError("Gemini rate limit persisted after 4 attempts.")
+
+    return _active_model.encode(
+        batch,
+        show_progress_bar=False
+    ).tolist()
+
+
+def embed_query(query: str) -> list[float]:
+    """Generate an embedding for a single query using the active model."""
+
+    _init()
+
+    if _model_type == "gemini":
+        return _active_model.embed_query(query)
+
+    return _active_model.encode(
+        [query],
+        show_progress_bar=False
+    )[0].tolist()
+
+
+def embed_texts(texts: list[str]) -> list[list[float]]:
+    """Generate embeddings for multiple texts in batches."""
+
+    if not texts:
+        return []
+
+    _init()
+    all_embeddings: list[list[float]] = []
+
+    for i in range(0, len(texts), BATCH_SIZE):
+        batch = texts[i: i + BATCH_SIZE]
+
+        with logfire.span(
+                "Embed batch",
+                model=_model_type,
+                start=i,
+                size=len(batch)
+        ):
+            all_embeddings.extend(_embed_batch(batch))
+
+    return all_embeddings
