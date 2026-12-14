@@ -1,5 +1,26 @@
-.venv
+
+# Virtual Environment
+.venv/
+venv/
+
+# Environment Variables & Secrets
 .env
-.idea
+.env.*
+!.env.example
+
+# IDE & Editor
+.idea/
+.vscode/
+
+# Python Cache & Build Files
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+
+# macOS System Files
 .DS_Store
+
+# Project Data
 /DATA/.DS_Store
