@@ -1,4 +1,3 @@
-
 import logfire
 from bs4 import BeautifulSoup
 
@@ -17,7 +16,7 @@ def parse_html(file_path: str) -> str:
 
             # 1. Remove unnecessary HTML elements
             for element in soup(
-                ["script", "style", "meta", "noscript"]
+                    ["script", "style", "meta", "noscript"]
             ):
                 element.decompose()
 
