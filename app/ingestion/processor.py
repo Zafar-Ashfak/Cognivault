@@ -16,8 +16,10 @@ from app.ingestion.chunking.splitter import chunk_text
 
 logfire.configure(service_name="cognivault")
 
+# Local folder where parsed + chunked JSON metadata is saved (replaces GCS processed bucket)
 PROCESSED_DATA_DIR = "processed_data"
 
+# Initialize Qdrant Client
 qdrant_client = QdrantClient(
     url=settings.QDRANT_URL,
     api_key=settings.QDRANT_API_KEY
@@ -25,7 +27,7 @@ qdrant_client = QdrantClient(
 
 
 def save_processed_locally(data: dict, source_type: str, filename: str) -> str:
-    """ Save parsed chunk metadata as JSON in processed data/<source_type>"""
+    """ Save parsed chunk metadata as JSON in processed_data/<source_type>/"""
 
     folder = os.path.join(PROCESSED_DATA_DIR, source_type)
     os.makedirs(folder, exist_ok=True)
@@ -41,6 +43,7 @@ def process_file(file_path: str, filename: str, source_type: str):
     """ Parse -> Chunk -> Save locally -> Embed -> Index in Qdrant """
     with logfire.span("Processing File", file=filename, source=source_type):
         try:
+            # 1. Extract text based on file extension
             ext = filename.lower().rsplit(".", 1)[-1]
             if ext == "pdf":
                 full_text = parse_pdf(file_path)
@@ -59,10 +62,12 @@ def process_file(file_path: str, filename: str, source_type: str):
                 logfire.warning(f"No text extracted from {filename} - skipping.")
                 return
 
+            # 2. Chunk Text
             chunks = chunk_text(full_text)
             if not chunks:
                 return
 
+            # 3. Save processed metadata locally
             processed_data = {
                 "filename": filename,
                 "source_type": source_type,
@@ -72,6 +77,7 @@ def process_file(file_path: str, filename: str, source_type: str):
             local_path = save_processed_locally(processed_data, source_type, filename)
             logfire.info(f"Saved processed data -> {local_path}")
 
+            # 4. Embed and index in Qdrant
             with logfire.span("Vectorizing & Indexing"):
                 embeddings = embed_texts(chunks)
                 points = [
@@ -100,7 +106,7 @@ def process_file(file_path: str, filename: str, source_type: str):
 
 
 def process_directory(dir_path: str, source_type: str):
-    """ Process all files in a directory """
+    """ Process every file in a directory """
 
     with logfire.span("Scanning Directory", path=dir_path, source=source_type):
         files = [f for f in os.listdir(dir_path) if os.path.isfile(os.path.join(dir_path, f))]
@@ -109,5 +115,60 @@ def process_directory(dir_path: str, source_type: str):
             process_file(os.path.join(dir_path, filename), filename, source_type)
 
 
-def run_universal_ingestion(base_dir):
-    pass
+def run_universal_ingestion(base_dir: str, explicit_source_type: str, wipe: bool = False):
+    """
+     Scan base_dir, map sub-folders to source types, and ingest all documents.
+     Pass --wipe to drop and recreate the Qdrant collection before ingestion.
+    """
+
+    with logfire.span("Universal Ingestion Started", base_directory=base_dir):
+
+        # Wipe collection if requested
+        if wipe:
+            with logfire.span("Wiping Collection"):
+                if qdrant_client.collection_exists(settings.QDRANT_COLLECTION):
+                    qdrant_client.delete_collection(settings.QDRANT_COLLECTION)
+                    logfire.info(f"Collection '{settings.QDRANT_COLLECTION}' deleted")
+
+        if not qdrant_client.collection_exists(settings.QDRANT_COLLECTION):
+            dim = get_embedding_dim()
+            qdrant_client.create_collection(
+                collection_name=settings.QDRANT_COLLECTION,
+                vectors_config=models.VectorParams(
+                    size=dim,
+                    distance=models.Distance.COSINE
+                )
+            )
+
+            logfire.info(f"Created collection '{settings.QDRANT_COLLECTION}'"
+                         f"({dim}-dim, Cosine)")
+
+        # Route to sub-folders or treat the whole dir as one source
+        subdirs = [
+            d for d in os.listdir(base_dir)
+            if os.path.isdir(os.path.join(base_dir, d))
+        ]
+
+        if not subdirs:
+            if explicit_source_type:
+                source_type = explicit_source_type
+            else:
+                base_name = os.path.basename(os.path.normpath(base_dir)).lower()
+                source_type = (
+                    "true" if "true" in base_name
+                    else "noisy" if "noisy" in base_name
+                    else "general"
+                )
+
+            logfire.info(f"No sub-folders found - processing '{base_dir}' as '{source_type}'")
+            process_directory(base_dir, source_type)
+
+        else:
+            for subdir in subdirs:
+                source_type = (
+                    "true" if "true" in subdir.lower()
+                    else "noisy" if "noisy" in subdir.lower()
+                    else subdir
+                )
+
+                process_directory(os.path.join(base_dir, subdir), source_type)
