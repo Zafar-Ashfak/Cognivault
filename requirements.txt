@@ -13,8 +13,9 @@ google-generativeai         # Gemini API — embeddings (text-embedding-004 / ge
 langchain-google-genai      # LangChain integration for Gemini models
 
 # --- VECTOR DB & RETRIEVAL ---
-qdrant-client               # Vector Database for semantic search
-flashrank                   # Ultra-fast local cross-encoder for semantic reranking
+pymilvus
+langchain-milvus
+flashrank
 
 # --- LANGCHAIN & AGENTIC ORCHESTRATION ---
 langchain                   # Core LLM orchestration
