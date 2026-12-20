@@ -64,10 +64,12 @@ def get_embedding_dim() -> int:
 
 
 def _embed_batch(batch: list[str]) -> list[list[float]]:
-    """Generate embeddings for a batch of text using the active model."""
+    """Generate embeddings with retry handling for Gemini rate limits."""
 
     if _model_type == "gemini":
-        for attempt in range(4):
+        max_attempts = 4
+
+        for attempt in range(max_attempts):
             try:
                 return _active_model.embed_documents(batch)
 
@@ -84,20 +86,25 @@ def _embed_batch(batch: list[str]) -> list[list[float]]:
                     )
                 )
 
-                if is_rate_limit and attempt < 3:
-                    wait = 2 ** attempt
-
-                    logfire.warning(
-                        f"Gemini rate limit hit. Retrying in {wait}s "
-                        f"(attempt {attempt + 1}/4)."
-                    )
-                    time.sleep(wait)
-
-                else:
-                    logfire.error(f"Gemini embedding failed: {e}")
+                if not is_rate_limit:
                     raise
 
-        raise RuntimeError("Gemini rate limit persisted after 4 attempts.")
+                if attempt == max_attempts - 1:
+                    logfire.error(
+                        f"Gemini rate limit persisted: {e}"
+                    )
+                    raise
+
+                # Gemini's error can specify a retry delay.
+                wait = 60 * (attempt + 1)
+
+                logfire.warning(
+                    f"Gemini rate limit hit. "
+                    f"Retrying in {wait}s "
+                    f"(attempt {attempt + 1}/{max_attempts})."
+                )
+
+                time.sleep(wait)
 
     return _active_model.encode(
         batch,
