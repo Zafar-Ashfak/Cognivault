@@ -26,3 +26,6 @@ src/
 
 # Project Data
 /DATA/.DS_Store
+
+# Processed ingestion data
+processed_data/
