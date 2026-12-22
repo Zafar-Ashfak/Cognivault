@@ -1,4 +1,3 @@
-
 # Cognivault – Enterprise Agentic RAG System
 
 An enterprise-grade **Agentic Retrieval-Augmented Generation (RAG)** system built with LangGraph, Portkey LLM Gateway, Gemini Embeddings, and Zilliz Cloud. Cognivault intelligently retrieves relevant information from enterprise documents while distinguishing trusted technical knowledge (**True Data**) from irrelevant or noisy information (**Noisy Data**).
@@ -20,49 +19,55 @@ The system combines history-aware planning, semantic retrieval, reranking, and s
 
 ## 🏗️ Architecture
 
-```text
-                User Query
-                     |
-                     v
-             NeMo Guardrails
-              Input Validation
-                     |
-                     v
-              LangGraph Workflow
-                     |
-                     v
-               Planner Agent
-                     |
-          +----------+----------+
-          |                     |
-          v                     v
-   Conversational         Knowledge Retrieval
-      Response                   |
-                                v
-                       Gemini Embeddings
-                                |
-                                v
-                       Zilliz Cloud Search
-                                |
-                                v
-                       FlashRank Reranker
-                                |
-                                v
-                         Context Builder
-                                |
-                                v
-                         Portkey Gateway
-                                |
-                         Primary / Fallback
-                                |
-                                v
-                         Response Generator
-                                |
-                                v
-                         Output Guardrails
-                                |
-                                v
-                           Final Answer
+```mermaid
+flowchart TD
+    A((User)) --> B[Streamlit UI]
+    B --> C[FastAPI /query]
+
+    C --> D{NeMo Guardrails}
+
+    D -->|Blocked| E[Return Blocked Response]
+    E --> B
+
+    D -->|Pass| F[LangGraph Workflow]
+    F --> G[Planner Node]
+
+    G --> H{Query Type}
+
+    H -->|Conversational| I[Responder Node]
+    H -->|Knowledge Retrieval| J[Gemini Embeddings]
+
+    J --> K[(Zilliz Cloud - Milvus)]
+    K --> L[Vector Similarity Search]
+    L --> M[FlashRank Reranker]
+    M --> N[Context Builder]
+    N --> I
+
+    I --> O[Portkey LLM Gateway]
+
+    O --> P{Fallback Strategy}
+    P -->|Primary| Q[Primary Groq Model]
+    P -->|Fallback| R[Backup Groq Model]
+
+    Q --> S[Generated Response]
+    R --> S
+
+    S --> T{Output Guardrails}
+
+    T -->|Pass| U[Final Answer]
+    T -->|Blocked| V[Safe Response]
+
+    U --> B
+    V --> B
+
+    G -.-> W[(Conversation History)]
+    I -.-> W
+
+    G -.-> X[Logfire / LangSmith]
+    J -.-> X
+    I -.-> X
+    O -.-> X
+    S -.-> X
 ```
 
 ## 🛠️ Technology Stack
@@ -227,7 +232,7 @@ Cognivault aims to demonstrate practical enterprise GenAI engineering concepts:
 
 **Md Ashfak Alam**
 
-https://github.com/Zafar-Ashfak/Cognivault
+[GitHub](https://github.com/Zafar-Ashkaf)
 
 ---
 
