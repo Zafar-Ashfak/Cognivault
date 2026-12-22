@@ -1,3 +1,4 @@
+
 from app.agents.state import AgentState
 from app.gateway.client import get_langchain_llm
 import logfire
@@ -37,7 +38,6 @@ def planner_node(state: AgentState):
     for msg in messages[:latest_user_index]:
         role = msg.get("role", "unknown").capitalize()
         content = msg.get("content", "")
-
         history_parts.append(f"{role}: {content}")
 
     history = "\n".join(history_parts) or "No previous conversation."
@@ -80,7 +80,7 @@ Do not explain your decision.
 
         logfire.info("Planner decision", decision=decision)
 
-    # Normalize conversational classification
+    # Handle conversational classification
     if decision.upper().strip(" .\n") == "CONVERSATIONAL":
         return {
             "current_query": "CONVERSATIONAL",
@@ -93,7 +93,7 @@ Do not explain your decision.
 
     return {
         "current_query": decision,
-        "status": f"Technical research needed. Searching for: {decision}",
+        "status": f"Knowledge retrieval required. Searching for: {decision}",
         "plan": [
             "Intent: Knowledge retrieval",
             f"Search term: {decision}"
