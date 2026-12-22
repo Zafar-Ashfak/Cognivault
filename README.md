@@ -227,7 +227,7 @@ Cognivault aims to demonstrate practical enterprise GenAI engineering concepts:
 
 **Md Ashfak Alam**
 
-[GitHub](https://github.com/Zafar-Ashkaf)
+https://github.com/Zafar-Ashfak/Cognivault
 
 ---
 
