@@ -1,31 +1,90 @@
 
-# Virtual Environment
-.venv/
-venv/
+# ==============================
+# Python
+# ==============================
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
 
+# Virtual Environments
+env/
+venv/
+.venv/
+genv/
+enterprise_env/
+tenvv/
+
+# Build & Distribution
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# ==============================
 # Environment Variables & Secrets
+# ==============================
 .env
 .env.*
 !.env.example
 
-# IDE & Editor
-.idea/
-.vscode/
-
-# Python Cache & Build Files
-__pycache__/
-.python-version
-*.py[cod]
-*.egg-info/
-dist/
-build/
-
-# macOS System Files
-.DS_Store
-src/
-
-# Project Data
-/DATA/.DS_Store
-
-# Processed ingestion data
+# ==============================
+# Cognivault Generated Data
+# ==============================
 processed_data/
+
+# Local Vector Store / Indexes
+index.faiss
+metadata.pkl
+chroma_db/
+qdrant_storage/
+
+# Optional: Ignore source documents
+# DATA/
+
+# ==============================
+# Python Tool Caches
+# ==============================
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+.coverage
+htmlcov/
+
+# ==============================
+# IDEs & Editors
+# ==============================
+.vscode/
+.idea/
+.claude/
+
+# ==============================
+# Operating System
+# ==============================
+.DS_Store
+Thumbs.db
+
+# ==============================
+# Logs & Monitoring
+# ==============================
+*.log
+.logfire
+.logfire/
+
+# ==============================
+# Local Documentation / Commands
+# ==============================
+commands.md
