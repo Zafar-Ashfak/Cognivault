@@ -1,0 +1,46 @@
+# Python artifacts
+__pycache__/
+*$py.class
+*.egg
+*.egg-info/
+.installed.cfg
+build/
+dist/
+wheels/
+
+# Virtual environments (huge — never needed in image)
+venv/
+.venv/
+genv/
+enterprise_env/
+tenvv/
+
+# Environment & secrets
+.env
+commands.md
+
+# Git & IDE
+.git/
+.gitignore
+.vscode/
+.idea/
+
+# Observability local state
+.logfire/
+
+# Claude Code memory
+.claude/
+
+# Data — lives in GCS, not in the container
+DATA/
+
+# Eval suite — runs locally only, not in Cloud Run
+evals/
+
+# Streamlit UI — runs locally, not served by Cloud Run
+streamlit_app/
+
+# OS
+.DS_Store
+Thumbs.db
+*.log
