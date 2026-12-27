@@ -148,28 +148,34 @@ uv sync
 Create a `.env` file in the project root:
 
 ```env
-# Gemini Embeddings
-GEMINI_API_KEY=
+# Groq Reasoning Engine (Llama 3.3)
+GROQ_API_KEY=""
+GROQ_FALLBACK_API_KEY=""
 
-# Zilliz Cloud
-ZILLIZ_CLOUD_URI=
-ZILLIZ_CLOUD_TOKEN=
-ZILLIZ_COLLECTION=cognivault
+# Portkey LLM Gateway
+PORTKEY_API_KEY=""
 
-# Portkey Gateway
-PORTKEY_API_KEY=
-GROQ_SLUG=rag
-GROQ_SLUG_2=brag
+# Qdrant Vector DB Settings
+QDRANT_API_KEY=""
+QDRANT_CLUSTER_ENDPOINT=""
 
-# Groq (if direct provider access is used)
-GROQ_API_KEY=
-GROQ_FALLBACK_API_KEY=
+# === Observability
 
-# LangSmith
+# Pydantic Logfire Observability
+LOGFIRE_TOKEN=""
+
+# LANGSMITH
+
 LANGSMITH_TRACING=true
-LANGSMITH_API_KEY=
-LANGSMITH_PROJECT=cognivault
 LANGSMITH_ENDPOINT=https://api.smith.langchain.com
+LANGSMITH_API_KEY=""
+LANGSMITH_PROJECT=""
+
+BACKEND_URL=""₹
+
+JUDGE_GROQ=""
+
+GEMINI_API_KEY=""
 ```
 
 Never commit your actual `.env` file or API keys to GitHub.
